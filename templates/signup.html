@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="../static/index.css">
+        <title>Create Account</title>
+    </head>
+    <body>
+        <div class="Ascii-Art-Web">
+            <div class="nav-row">
+                <form action="/"><button type="submit">Home</button></form>
+                <button type="button" onclick="history.back()">Back</button>
+            </div>
+            <h2>Create Account</h2>
+            <form action="/Signup" method="POST" class="form">
+                <label>Username
+                    <input type="text" name="username" required>
+                </label>
+                <label>First Name
+                    <input type="text" name="first_name" required>
+                </label>
+                <label>Last Name
+                    <input type="text" name="last_name" required>
+                </label>
+                <label>Phone Number
+                    <input type="tel" name="phone" placeholder="+1 555 123 4567" required>
+                </label>
+                <label>Email
+                    <input type="email" name="email" required>
+                </label>
+                <label>Password
+                    <input type="password" name="password" required>
+                </label>
+                <button type="submit">Sign Up</button>
+            </form>
+            <div class="muted">Already have an account? <a href="/Login">Login</a></div>
+        </div>
+    </body>
+</html>

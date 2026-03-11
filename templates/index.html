@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="../static/index.css">
+        <title>Meow!</title>
+    </head>
+    <body>
+        <div class="Ascii-Art-Web">
+            <div class="nav-row">
+                <form action="/"><button type="submit">Home</button></form>
+                <button type="button" onclick="history.back()">Back</button>
+            </div>
+            <h2>Welcome, {{.Username}} ({{.Role}})</h2>
+            <p class="muted">Choose an action below.</p>
+
+            <form type="submit" action="/Creategroup">
+                <button name="Create">Create Group</button>
+            </form>
+            <form type="submit" action="/Joingroup">
+                <button name="Join">Join Group</button>
+            </form>
+
+            {{if .IsAdmin}}
+            <form type="submit" action="/Dashboard">
+                <button name="Manage">Admin Dashboard</button>
+            </form>
+            {{end}}
+
+            <form action="/Logout" method="POST">
+                <button type="submit">Logout</button>
+            </form>
+        </div>
+    </body>
+</html>

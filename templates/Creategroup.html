@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="../static/index.css">
+        <title>Creategroup page</title>
+    </head>
+    <body>        
+        <div class="Ascii-Art-Web">
+            <div class="nav-row">
+                <form action="/"><button type="submit">Home</button></form>
+                <button type="button" onclick="history.back()">Back</button>
+            </div>
+            <h2>Create Group</h2>
+            <form action="/Creategroup" method="POST" class="form">
+                <label>Group Name
+                    <input type="text" name="group_name" required>
+                </label>
+                <label>Group Password (OTP)
+                    <input type="text" name="group_password" placeholder="Device-provided OTP" required>
+                </label>
+                <label>Description
+                    <textarea name="description" rows="3" placeholder="Optional"></textarea>
+                </label>
+                <button type="submit">Create</button>
+            </form>
+        </div>
+
+
+    </body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="../static/index.css">
+        <title>Admin Dashboard</title>
+        <style>
+            .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+            .tab-btn { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid #2b4f8f; background: #0f1e33; color: #e9f1ff; cursor: pointer; }
+            .tab-btn.active { background: linear-gradient(135deg, #3aa0ff, #6ad1ff); color: #041021; font-weight: 700; }
+            .card { border: 1px solid #1f3e73; border-radius: 12px; padding: 12px 14px; background: #0f1e33; }
+            .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+            .muted-label { font-size: 0.8rem; color: #9fb3d6; letter-spacing: 0.4px; text-transform: uppercase; }
+            .value { font-size: 1.1rem; font-weight: 700; }
+            .top-actions { display:flex; justify-content: space-between; gap:10px; margin-bottom:12px; }
+            .all-members { display:flex; flex-direction:column; gap:10px; }
+            .member-row { display:grid; grid-template-columns: 1fr 1fr 120px 120px 120px; gap:8px; align-items:center; padding:10px; border:1px solid #1f3e73; border-radius:10px; background:#0f1e33; }
+            .pending-row { display:grid; grid-template-columns: 2fr 2fr 120px 120px; gap:8px; align-items:center; padding:10px; border:1px solid #1f3e73; border-radius:10px; background:#0f1e33; }
+            .pill { padding:4px 8px; border-radius:8px; background:#123b6b; color:#c6d9ff; font-size:0.85rem; text-align:center; }
+            select.role { background:#0f1e33; color:#e9f1ff; border:1px solid #2b4f8f; border-radius:8px; padding:8px; }
+            select.status { background:#0f1e33; color:#e9f1ff; border:1px solid #2b4f8f; border-radius:8px; padding:8px; }
+            button.small { padding:8px 10px; }
+        </style>
+        <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const tabs = ['overview','members','pending','all','logs'];
+
+            function reloadAllAndPending() {
+                loadAll();
+                loadPending();
+            }
+
+            const setTab = (tab) => {
+                tabs.forEach(t => {
+                    document.getElementById('tab-'+t).classList.toggle('active', t===tab);
+                    document.getElementById('panel-'+t).style.display = t===tab ? 'block' : 'none';
+                });
+            };
+            tabs.forEach(t => document.getElementById('tab-'+t).addEventListener('click', ()=>setTab(t)));
+            setTab('overview');
+
+            // fetch overview
+            fetch('/api/admin/overview').then(r=>r.json()).then(data=>{
+                const set = (id, val) => document.getElementById(id).textContent = val ?? '—';
+                set('ov-lock-name', data.lock_name || 'Unknown');
+                set('ov-group-code', data.group_code || '—');
+                set('ov-status', data.online ? 'Online' : 'Offline');
+                set('ov-last-seen', data.last_seen || 'Never');
+                set('ov-battery', data.battery_pct !== null ? data.battery_pct + '%' : 'n/a');
+            }).catch(console.error);
+
+            // ------------ Pending Tab ------------
+            const loadPending = () => {
+                fetch('/api/admin/pending')
+                  .then(r=>r.json())
+                  .then(renderPending)
+                  .catch(console.error);
+            };
+
+            function renderPending(list) {
+                const wrap = document.getElementById('pending-list');
+                wrap.innerHTML = '';
+                if (!list.length) {
+                    wrap.innerHTML = '<div class="muted">No pending users.</div>';
+                    return;
+                }
+                list.forEach(m => {
+                    const row = document.createElement('div');
+                    row.className = 'pending-row';
+                    row.innerHTML = `
+                        <div><strong>${m.first_name} ${m.last_name}</strong></div>
+                        <div class="muted">${m.phone ?? ''}</div>
+                        <button class="small pending-approve" data-id="${m.id}">Approve</button>
+                        <button class="small pending-reject" data-id="${m.id}">Reject</button>
+                    `;
+                    // Approve: set user status to "active" via new endpoint
+                    row.querySelector('.pending-approve').addEventListener('click', ()=>{
+                        const form = new URLSearchParams();
+                        form.append('user_id', m.id);
+                        form.append('status', 'active');
+                        fetch('/api/admin/set-status', { method: 'POST', body: form })
+                            .then(res=>{ if(res.ok) reloadAllAndPending(); });
+                    });
+                    // Reject (keeps existing reject-to-delete behavior)
+                    row.querySelector('.pending-reject').addEventListener('click', ()=>{
+                        const form = new URLSearchParams();
+                        form.append('user_id', m.id);
+                        fetch('/api/admin/reject', { method: 'POST', body: form })
+                            .then(res=>{ if(res.ok) reloadAllAndPending(); });
+                    });
+                    wrap.appendChild(row);
+                });
+            }
+            document.getElementById('tab-pending').addEventListener('click', loadPending);
+
+            // ------------ All Members Tab ------------
+            const loadAll = () => {
+                fetch('/api/admin/allmembers').then(r=>r.json()).then(renderAllMembers).catch(console.error);
+            };
+            document.getElementById('tab-all').addEventListener('click', loadAll);
+
+            function renderAllMembers(list){
+                const wrap = document.getElementById('all-members');
+                wrap.innerHTML = '';
+                if(!list.length){
+                    wrap.innerHTML = '<div class="muted">No members yet.</div>';
+                    return;
+                }
+                list.forEach(m=>{
+                    const row = document.createElement('div');
+                    row.className = 'member-row';
+
+                    // Always show status dropdown for all users
+                    let statusHtml = `
+                        <select class="status" data-id="${m.id}">
+                            <option value="pending" ${m.status === 'pending' ? 'selected' : ''}>pending</option>
+                            <option value="active" ${m.status === 'active' ? 'selected' : ''}>active</option>
+                            <option value="disabled" ${m.status === 'disabled' ? 'selected' : ''}>disabled</option>
+                        </select>
+                    `;
+
+                    row.innerHTML = `
+                        <div><strong>#${m.id} — ${m.first_name} ${m.last_name}</strong><div class="muted">${m.phone}</div></div>
+                        <div class="muted">Group: ${m.group_id ?? '—'}</div>
+                        ${statusHtml}
+                        <select class="role" data-id="${m.id}">
+                            <option value="user" ${m.role==='user'?'selected':''}>User</option>
+                            <option value="admin" ${m.role==='admin'?'selected':''}>Admin</option>
+                        </select>
+                        <button class="small" data-id="${m.id}">Save</button>
+                    `;
+
+                    row.querySelector('button.small').addEventListener('click', ()=>{
+                        const role = row.querySelector('select.role').value;
+                        const newStatus = row.querySelector('select.status').value;
+
+                        // Disallow "pending" if user was already active or disabled
+                        let allowedStatus = newStatus;
+                        if (['active','disabled'].includes(m.status) && newStatus === 'pending') {
+                          // Not allowed: Don't change status, keep at previous value.
+                          allowedStatus = m.status;
+                        }
+
+                        // Set role
+                        const setRoleRequest = new URLSearchParams();
+                        setRoleRequest.append('user_id', m.id);
+                        setRoleRequest.append('role', role);
+                        // Set status
+                        const setStatusRequest = new URLSearchParams();
+                        setStatusRequest.append('user_id', m.id);
+                        setStatusRequest.append('status', allowedStatus);
+
+                        // Send both API requests, reload after both succeeded
+                        fetch('/api/admin/set-status', { method: 'POST', body: setStatusRequest })
+                          .then(res => {
+                            if (!res.ok) throw new Error('Failed to set status');
+                            return fetch('/api/admin/set-role', { method: 'POST', body: setRoleRequest });
+                          })
+                          .then(res => {
+                            if (!res.ok) throw new Error('Failed to set role');
+                            reloadAllAndPending();
+                          })
+                          .catch(err => {
+                            // Optionally: show error to user
+                            console.error(err);
+                          });
+                    });
+
+                    wrap.appendChild(row);
+                });
+            }
+
+            // Initial loads
+            loadAll();
+            loadPending();
+        });
+        </script>
+    </head>
+    <body>
+        <div class="Ascii-Art-Web dashboard-shell">
+            <div class="nav-row">
+                <form action="/"><button type="submit">Home</button></form>
+                <button type="button" onclick="history.back()">Back</button>
+            </div>
+            <h2>Group Admin Dashboard</h2>
+            <p class="muted">Tabs 1–4 scaffolded; Overview is live.</p>
+
+            <div class="tabs">
+                <button id="tab-overview" class="tab-btn active">Overview</button>
+                <button id="tab-members" class="tab-btn">Members</button>
+                <button id="tab-pending" class="tab-btn">Pending</button>
+                <button id="tab-all" class="tab-btn">All Members</button>
+                <button id="tab-logs" class="tab-btn">Logs</button>
+            </div>
+
+            <div id="panel-overview">
+                <div class="grid">
+                    <div class="card">
+                        <div class="muted-label">Device Status</div>
+                        <div class="value" id="ov-status">—</div>
+                    </div>
+                    <div class="card">
+                        <div class="muted-label">Last Seen</div>
+                        <div class="value" id="ov-last-seen">—</div>
+                    </div>
+                    <div class="card">
+                        <div class="muted-label">Battery</div>
+                        <div class="value" id="ov-battery">—</div>
+                    </div>
+                    <div class="card">
+                        <div class="muted-label">Lock Name</div>
+                        <div class="value" id="ov-lock-name">—</div>
+                    </div>
+                    <div class="card">
+                        <div class="muted-label">Group Code</div>
+                        <div class="value" id="ov-group-code">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="panel-members" style="display:none;">
+                <div class="card">Members list will load via /api/admin/members.</div>
+            </div>
+            <div id="panel-pending" style="display:none;">
+                <div id="pending-list" class="all-members"></div>
+            </div>
+            <div id="panel-all" style="display:none;">
+                <div class="all-members" id="all-members"></div>
+            </div>
+            <div id="panel-logs" style="display:none;">
+                <div class="card">Activity logs placeholder.</div>
+            </div>
+        </div>
+    </body>
+</html>

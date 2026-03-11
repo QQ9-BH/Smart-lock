@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <link rel="stylesheet" href="../static/index.css">
+        <title>Meow!</title>
+    </head>
+    <body>
+        <div class="Ascii-Art-Web">
+            <h2>Login</h2>
+            <form action="/Login" method="POST" class="form">
+                <label>Username or Email
+                    <input type="text" name="identifier" required>
+                </label>
+                <label>Password
+                    <input type="password" name="password" required>
+                </label>
+                <button type="submit">Login</button>
+            </form>
+            <div class="muted">Need an account? <a href="/Signup">Sign up</a></div>
+        </div>
+    </body>
+</html>
